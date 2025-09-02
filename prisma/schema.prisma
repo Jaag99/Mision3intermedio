@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  devices   Device[]
+  services  Service[]
+  WorkOrder WorkOrder[]
+}
+
+model DeviceType {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  category    String
+  createdAt   DateTime @default(now())
+
+  devices Device[]
+}
+
+model Device {
+  id           Int          @id @default(autoincrement())
+  brand        String
+  model        String
+  serialNumber String?      @unique
+  problem      String
+  status       DeviceStatus @default(PENDING)
+  notes        String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  clientId      Int
+  client        Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  deviceTypeId  Int
+  deviceType    DeviceType      @relation(fields: [deviceTypeId], references: [id])
+  services      Service[]
+  DeviceService DeviceService[]
+  WorkOrder     WorkOrder[]
+}
+
+model Service {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  duration    Int? // duración estimada en minutos
+  category    ServiceCategory
+  createdAt   DateTime        @default(now())
+
+  // Relaciones
+  deviceServices DeviceService[]
+  Client         Client?         @relation(fields: [clientId], references: [id])
+  clientId       Int?
+  Device         Device?         @relation(fields: [deviceId], references: [id])
+  deviceId       Int?
+}
+
+model DeviceService {
+  id        Int      @id @default(autoincrement())
+  appliedAt DateTime @default(now())
+  notes     String?
+  cost      Float
+
+  deviceId  Int
+  device    Device  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  serviceId Int
+  service   Service @relation(fields: [serviceId], references: [id])
+}
+
+model Technician {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String
+  specialty String? // especialidad del técnico
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workOrders WorkOrder[]
+}
+
+model WorkOrder {
+  id            Int             @id @default(autoincrement())
+  orderNumber   String          @unique
+  status        WorkOrderStatus @default(PENDING)
+  priority      Priority        @default(MEDIUM)
+  estimatedCost Float?
+  finalCost     Float?
+  startDate     DateTime?
+  endDate       DateTime?
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  deviceId     Int
+  device       Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  technicianId Int
+  technician   Technician @relation(fields: [technicianId], references: [id])
+  clientId     Int
+  client       Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  amount    Float
+  method    PaymentMethod
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  workOrderId Int
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+}
+
+enum DeviceStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  READY_FOR_PICKUP
+}
+
+enum ServiceCategory {
+  REPAIR
+  MAINTENANCE
+  UPGRADE
+  DIAGNOSTIC
+  CLEANING
+  SOFTWARE
+  HARDWARE
+}
+
+enum WorkOrderStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  READY_FOR_PICKUP
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  CHECK
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
