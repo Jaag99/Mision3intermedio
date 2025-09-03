@@ -8,6 +8,11 @@ export const createWorkOrder = async (req, res) => {
     // Generar número de orden único
     const orderNumber = `WO-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
+
+
+    // primero creamos el cliente y obtenermos el Id
+    // contiuamos con la orden
+
     const workOrder = await prisma.workOrder.create({
       data: {
         orderNumber,
@@ -18,15 +23,15 @@ export const createWorkOrder = async (req, res) => {
         notes,
         startDate: new Date(),
       },
-      include: {
-        device: {
-          include: {
-            client: true,
-            deviceType: true,
-          },
-        },
-        technician: true,
-      },
+      // include: {
+      //   device: {
+      //     include: {
+      //       client: true,
+      //       deviceType: true,
+      //     },
+      //   },
+      //   technician: true,
+      // },
     });
 
     // Actualizar el estado del dispositivo
