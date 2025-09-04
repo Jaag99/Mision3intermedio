@@ -1,8 +1,10 @@
-import prisma from "../prismaClient.js";
+import prisma, { connect } from "../prismaClient.js";
 
 // Crear una nueva orden de trabajo
 export const createWorkOrder = async (req, res) => {
   const { deviceId, technicianId, priority, estimatedCost, notes } = req.body;
+
+  console.log(req.body)
 
   try {
     // Generar número de orden único
@@ -16,12 +18,24 @@ export const createWorkOrder = async (req, res) => {
     const workOrder = await prisma.workOrder.create({
       data: {
         orderNumber,
-        deviceId: Number(deviceId),
-        technicianId: technicianId ? Number(technicianId) : null,
+        // deviceId: Number(deviceId),
+        // technicianId: technicianId ? Number(technicianId) : null,
         priority: priority || "MEDIUM",
         estimatedCost: estimatedCost ? Number(estimatedCost) : null,
         notes,
         startDate: new Date(),
+        device: {
+          connect: { id: 3 }
+        },
+        technician:{
+          connect:{id:1}
+        },
+
+        client:{
+          connect:{id:1}
+        }
+        
+        
       },
       // include: {
       //   device: {
@@ -35,10 +49,10 @@ export const createWorkOrder = async (req, res) => {
     });
 
     // Actualizar el estado del dispositivo
-    await prisma.device.update({
-      where: { id: Number(deviceId) },
-      data: { status: "IN_PROGRESS" },
-    });
+    // await prisma.device.update({
+    //   where: { id: Number(deviceId) },
+    //   data: { status: "IN_PROGRESS" },
+    // });
 
     res.status(201).json(workOrder);
   } catch (error) {
